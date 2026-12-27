@@ -33,7 +33,7 @@ const iconOf = (href, label) => {
 const clean = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
 
 // Important tabs first (Home, then the premium ones), the rest keep their order.
-const FEATURED = ['/padhai', '/academy', '/competitions', '/market', '/arena'];
+const FEATURED = ['/players', '/padhai', '/academy', '/competitions', '/market', '/arena'];
 const rank = (list) => {
   const w = (it) => (it.href === '/' ? 0 : FEATURED.includes(it.href) ? 1 : 2);
   return list.map((it, i) => ({ it, i })).sort((a, b) => w(a.it) - w(b.it) || a.i - b.i).map((x) => x.it);
