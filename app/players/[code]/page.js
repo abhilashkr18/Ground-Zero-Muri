@@ -7,6 +7,7 @@ import ProfileMilestones from '@/components/ProfileMilestones';
 import ProfileKpl from '@/components/ProfileKpl';
 import ProfileRating from '@/components/ProfileRating';
 import { getPlayerKpl } from '@/lib/kplPlayer';
+import { liveStats } from '@/lib/liveStats';
 import PlayerIntroVoice from '@/components/PlayerIntroVoice';
 import { makeIntroFacts } from '@/lib/playerIntro';
 import CharTags from '@/components/CharTags';
@@ -40,6 +41,7 @@ export default async function Profile({ params }) {
 
   const { data: charRow } = await sb.from('gz_player_chars').select('chars').eq('player_code', p.player_code).maybeSingle();
   const kpl = await getPlayerKpl(sb, p.player_code).catch(() => null);
+  const liveMine = (await liveStats(sb).catch(() => ({})))[p.player_code];
   const { data: seva } = await sb.from('gz_seva_log').select('coins').eq('player_code', p.player_code);
   const sevaCoins = (seva || []).reduce((n, r) => n + r.coins, 0);
   const joined = p.player_sports || [];
@@ -73,6 +75,16 @@ export default async function Profile({ params }) {
         </div>
       </section>
       <ProfileRating code={p.player_code} />
+      {liveMine && (
+        <section style={{ margin: '1rem 0', padding: '1rem', borderRadius: 20, border: '3px solid #f87171', background: '#1a0b12', boxShadow: '0 0 20px rgba(248,113,113,.4)' }}>
+          <h2 style={{ marginTop: 0 }}>🔴 Live matches</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '.5rem', textAlign: 'center' }}>
+            {[['Matches', liveMine.Matches], ['Runs', liveMine.Runs], ['Best', liveMine['Highest score']], ['Wickets', liveMine.Wickets], ['4s', liveMine.Fours], ['6s', liveMine.Sixes], ['Catches', liveMine.Catches], ['Bowling', liveMine.best]].map(([k, v]) => (
+              <div key={k}><b style={{ fontSize: '1.6rem', color: '#fde68a' }}>{v}</b><br /><small>{k}</small></div>
+            ))}
+          </div>
+        </section>
+      )}
       <LevelCard career={career} />
       <CharTags code={p.player_code} name={p.full_name} data={resolveChars(p.player_code, career, charRow?.chars)} />
       {isAdmin && <p style={{ marginTop: '1rem', display: 'flex', gap: '.6rem', flexWrap: 'wrap' }}><Link className="btn" href={`/admin/players/${p.player_code}/edit`}>Edit player</Link><Link className="btn" href={`/admin/players/${p.player_code}/stats`}>Edit stats</Link><Link className="btn" href={`/admin/players/${p.player_code}/characters`}>🎭 Characters</Link></p>}
