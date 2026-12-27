@@ -23,6 +23,17 @@ export default async function Tournaments() {
     const done = mm.filter((m) => m.status === 'completed').length;
     return { t, c, winner, live, done, total: mm.length, nTeams: (teams || []).filter((x) => S(x.competition_id) === S(t.competition_id)).length };
   }).filter((r) => r.c);
+  // Purane KPL season (kpl_* tables se), card dabane pe /kpl ka wahi season khulta hai
+  const [{ data: old }, { data: ot }, { data: om }] = await Promise.all([
+    sb.from('kpl_seasons').select('season,champion').order('season', { ascending: false }),
+    sb.from('kpl_teams').select('season,name,short'),
+    sb.from('kpl_matches').select('season').range(0, 999),
+  ]);
+  const past = (old || []).map((k) => {
+    const tm = (ot || []).filter((x) => S(x.season) === S(k.season));
+    const champ = tm.find((x) => x.short === k.champion || x.name === k.champion);
+    return { season: k.season, champ: champ?.name || k.champion, nTeams: tm.length, nMatches: (om || []).filter((x) => S(x.season) === S(k.season)).length };
+  });
   const PAL = [['#FF2D95', '#FFD60A'], ['#22D3EE', '#7C3AED'], ['#22E58B', '#22D3EE'], ['#FFD60A', '#FF2D55']];
   return (
     <main className="ax" style={{ '--a': '#FF2D55', '--b': '#FFD60A', '--bd': '#6e0018' }}>
@@ -47,6 +58,25 @@ export default async function Tournaments() {
                 <span>🏏 {r.done}/{r.total} matches</span>
                 {r.winner && <span>🏆 {r.winner.name}</span>}
                 {r.c.start_date && <span>📅 {dt(r.c.start_date)}</span>}
+              </div>
+            </div>
+          </Link>
+        );
+      })}
+      {past.length > 0 && <p className="ax-kick" style={{ marginTop: '1.6rem' }}>PURANE SEASON</p>}
+      {past.map((k, i) => {
+        const [a, b] = PAL[(i + rows.length) % PAL.length];
+        return (
+          <Link key={k.season} href={`/kpl?s=${k.season}`} className="tn-big" style={{ '--a': a, '--b': b }}>
+            <div className="sh" />
+            <div className="in">
+              <span className="st">🏆 COMPLETED</span>
+              <h2>Kasigoda Premier League | KPL {k.season}</h2>
+              <div className="ft">
+                <span>Cricket</span>
+                {k.nTeams > 0 && <span>👥 {k.nTeams} teams</span>}
+                {k.nMatches > 0 && <span>🏏 {k.nMatches} matches</span>}
+                {k.champ && <span>🏆 {k.champ}</span>}
               </div>
             </div>
           </Link>
