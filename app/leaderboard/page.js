@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Avatar from '@/components/Avatar';
 import { supabaseServer } from '@/lib/supabase/server';
 import StatsTabs from '@/components/StatsTabs';
+import { liveStats } from '@/lib/liveStats';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Leaderboard | Ground Zero Muri' };
@@ -60,13 +61,22 @@ export default async function Leaderboard({ searchParams }) {
   const key = Object.hasOwn(BOARDS, searchParams?.c ?? '') ? searchParams.c : 'runs';
   const [title, pick] = BOARDS[key];
   const sb = supabaseServer();
-  const [{ data: players }, { data: careers }] = await Promise.all([
+  const [{ data: players }, { data: careers }, live] = await Promise.all([
     sb.from('players').select('player_code,full_name,photo_url').eq('status', 'active'),
     sb.from('player_career').select('player_code,stats,other,is_estimate'),
+    liveStats(sb).catch(() => ({})),
   ]);
   const byCode = new Map((players || []).map((p) => [p.player_code, p]));
-  const rows = (careers || [])
-    .map((c) => ({ ...byCode.get(c.player_code), value: pick(c), estimate: c.is_estimate }))
+  // Purana career + website pe score hua (highest score me bada wala)
+  const stat = { runs: 'Runs', wickets: 'Wickets', sixes: 'Sixes', highest: 'Highest score', catches: 'Catches', matches: 'Matches' }[key];
+  const old = new Map((careers || []).map((c) => [c.player_code, c]));
+  const rows = [...new Set([...old.keys(), ...Object.keys(live)])]
+    .map((code) => {
+      const c = old.get(code) || {};
+      const a = Number(old.has(code) ? pick(c) : 0) || 0;
+      const b = stat ? Number(live[code]?.[stat]) || 0 : 0;
+      return { ...byCode.get(code), value: key === 'highest' ? Math.max(a, b) : a + b, estimate: c.is_estimate };
+    })
     .filter((r) => r.full_name && r.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, 20);
