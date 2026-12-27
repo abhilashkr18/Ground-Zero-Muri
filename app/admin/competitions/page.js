@@ -15,7 +15,9 @@ const FORMATS = [['knockout', 'Knockout'], ['round_robin', 'Round robin (league)
 export default async function AdminCompetitions({ searchParams }) {
   const sb = supabaseServer();
   const { data: cats } = await sb.from('categories').select('id,name').order('sort_order');
-  const { data: sports } = await sb.from('sports').select('id,name').eq('is_active', true).order('id');
+  const { data: allSports } = await sb.from('sports').select('id,name,is_active').order('id');
+  const mainSports = (allSports || []).filter((x) => x.is_active);
+  const moreSports = (allSports || []).filter((x) => !x.is_active).sort((x, y) => x.name.localeCompare(y.name));
   const { data: list } = await sb.from('competitions').select('id,name,format,status,start_date,categories(name),sports(name)').order('created_at', { ascending: false });
   return (
     <main className="wrap" style={{ maxWidth: 720 }}>
@@ -32,7 +34,7 @@ export default async function AdminCompetitions({ searchParams }) {
           <div><label htmlFor="category_id">Category</label>
             <select id="category_id" name="category_id" required defaultValue=""><option value="" disabled>Choose</option>{(cats || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
           <div><label htmlFor="sport_id">Sport</label>
-            <select id="sport_id" name="sport_id" required defaultValue=""><option value="" disabled>Choose</option>{(sports || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+            <select id="sport_id" name="sport_id" required defaultValue=""><option value="" disabled>Choose</option>{mainSports.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}{moreSports.length > 0 && <optgroup label="More sports (A-Z)">{moreSports.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}</select></div>
         </div>
         <label htmlFor="format">Format</label>
         <select id="format" name="format" defaultValue="knockout">{FORMATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
