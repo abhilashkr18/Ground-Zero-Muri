@@ -15,6 +15,8 @@ import PushBell from '@/components/PushBell';
 import VolNav from '@/components/VolNav';
 import MobileMenu from '@/components/MobileMenu';
 import FullPage from '@/components/FullPage';
+import NavCosmos from '@/components/NavCosmos';
+import NavPremium from '@/components/NavPremium';
 
 const body = Barlow({ subsets: ['latin'], weight: ['400', '600', '700'], variable: '--font-body' });
 const head = Anton({ subsets: ['latin'], weight: '400', variable: '--font-head' });
@@ -28,6 +30,7 @@ export default function RootLayout({ children }) {
        <html lang="en" className={`${body.variable} ${head.variable} ${script.variable} ${deva.variable}`}> 
       <body>
         <header className="top">
+          <NavCosmos />
           <div className="wrap">
             <Link href="/" aria-label="Ground Zero Muri home"><img className="logo-img" src="/logo.jpg" alt="Ground Zero Muri" /></Link>
             <nav className="menu" aria-label="Main">
@@ -61,6 +64,7 @@ export default function RootLayout({ children }) {
               <Link href="/daily-spin">🎡 Daily Spin</Link>
               <Link href="/mohalla">📍 Mohalla</Link>
               <NavCompare />
+              <NavPremium />
               <NavGlow />
             </nav>
                         <PushBell />
