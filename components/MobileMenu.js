@@ -9,14 +9,14 @@ const FALLBACK = [
   ['/', 'Home'], ['/academy', 'GZ Academy'], ['/auction', 'Auction'], ['/kpl', 'KPL'], ['/tournaments', 'Tournaments'], ['/leaderboard', 'Leaderboard'],
   ['/fantasy', 'Fantasy'], ['/market', 'Market'], ['/about', 'About'], ['/sports', 'Sports'], ['/competitions', 'Competitions'], ['/events', 'Events'],
   ['/ground', 'Ground'], ['/players', 'Players'], ['/gallery', 'Gallery'], ['/videos', 'Videos'], ['/archive', 'Archive'], ['/today', 'Today'],
-  ['/search', 'Search'], ['/fund', 'Fund'], ['/arena', 'Arena'],
+  ['/search', 'Search'], ['/fund', 'Fund'], ['/arena', 'Arena'], ['/padhai', 'Padhai'], ['/alumni', 'Alumni'],
 ].map(([href, label]) => ({ href, label }));
 
 const ICONS = [
   ['/auction', '🔨'], ['/kpl', '🏆'], ['/tournaments', '🏟️'], ['/leaderboard', '🥇'], ['/fantasy', '🎯'], ['/market', '📈'], ['/academy', '🎓'],
   ['/about', 'ℹ️'], ['/sports', '🏅'], ['/competitions', '⚔️'], ['/events', '📅'], ['/ground', '🌿'], ['/players', '👥'], ['/gallery', '📸'],
   ['/videos', '🎬'], ['/archive', '📖'], ['/today', '🎉'], ['/search', '🔍'], ['/fund', '💰'], ['/arena', '🎮'], ['/compare', '⚔️'], ['/tv', '📺'],
-  ['/volleyball', '🏐'], ['/khabar', '📰'], ['/times', '📰'],
+  ['/padhai', '📚'], ['/alumni', '🎖️'], ['/daily-spin', '🎡'], ['/mohalla', '📍'], ['/volleyball', '🏐'], ['/khabar', '📰'], ['/times', '📰'],
 ];
 const COLORS = ['#22D3EE', '#F472B6', '#FBBF24', '#34D399', '#A78BFA', '#FB923C', '#60A5FA', '#F87171'];
 const iconOf = (href, label) => {
@@ -32,6 +32,13 @@ const iconOf = (href, label) => {
 };
 const clean = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
 
+// Important tabs first (Home, then the premium ones), the rest keep their order.
+const FEATURED = ['/padhai', '/academy', '/competitions', '/market', '/arena'];
+const rank = (list) => {
+  const w = (it) => (it.href === '/' ? 0 : FEATURED.includes(it.href) ? 1 : 2);
+  return list.map((it, i) => ({ it, i })).sort((a, b) => w(a.it) - w(b.it) || a.i - b.i).map((x) => x.it);
+};
+
 function readNav() {
   try {
     const seen = new Set(), out = [];
@@ -42,13 +49,13 @@ function readNav() {
       if (!label) return;
       seen.add(href); out.push({ href, label });
     });
-    return out.length >= 5 ? out : FALLBACK;
+    return out.length >= 5 ? rank(out) : rank(FALLBACK);
   } catch (e) { return FALLBACK; }
 }
 
 export default function MobileMenu() {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(FALLBACK);
+  const [items, setItems] = useState(rank(FALLBACK));
   const path = usePathname();
 
   useEffect(() => { setOpen(false); }, [path]);
@@ -79,7 +86,7 @@ export default function MobileMenu() {
             {items.map((it, i) => {
               const on = it.href === '/' ? path === '/' : path === it.href || path.startsWith(it.href + '/');
               return (
-                <Link key={it.href} href={it.href} className={`mm-t${on ? ' on' : ''}`} style={{ '--c': COLORS[i % COLORS.length] }} onClick={() => setOpen(false)}>
+                <Link key={it.href} href={it.href} className={`mm-t${on ? ' on' : ''}${FEATURED.includes(it.href) ? ' ft' : ''}`} style={{ '--c': COLORS[i % COLORS.length] }} onClick={() => setOpen(false)}>
                   <span className="mm-ic" aria-hidden="true">{iconOf(it.href, it.label)}</span>
                   <span className="mm-lb">{it.label}</span>
                 </Link>
@@ -118,6 +125,9 @@ const CSS = `
  box-shadow:0 5px 0 color-mix(in srgb,var(--c) 40%,#000),0 8px 22px color-mix(in srgb,var(--c) 28%,transparent);transform:skewX(-3deg)}
 .mm-t:active{transform:skewX(-3deg) translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 40%,#000)}
 .mm-t.on{background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 40%,#000));color:#05060c}
+.mm-t.ft{border-width:2.5px;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 40%,#000),0 0 22px color-mix(in srgb,var(--c) 60%,transparent)}
+.mm-t.ft:after{content:"";position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:mmDot 1.1s infinite}
+@keyframes mmDot{50%{opacity:.2;transform:scale(.7)}}
 .mm-ic{font-size:1.6rem;line-height:1;flex:0 0 auto;transform:skewX(3deg)}
 .mm-lb{font-family:var(--font-head),Impact,sans-serif;font-size:.98rem;letter-spacing:.02em;text-transform:uppercase;line-height:1.1;transform:skewX(3deg);overflow-wrap:break-word;min-width:0}
 }
