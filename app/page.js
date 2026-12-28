@@ -10,6 +10,8 @@ import KplOne from '@/components/KplOne';
 import HomeBoard from '@/components/HomeBoard';
 import LivingStrip from '@/components/LivingStrip';
 import CosmicStyles from '@/components/CosmicStyles';
+import BirthdayCard from '@/components/BirthdayCard';
+import { sendBirthdayPush } from '@/lib/birthday';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +29,11 @@ const LANG_CSS = `
 .hm-mkt .go{padding:.7rem 1.4rem;border-radius:14px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#031008;background:#22FF88;border-bottom:5px solid #047857;box-shadow:0 0 24px rgba(34,255,136,.6)}
 .hm-mkt .up{color:#22FF88;font-weight:900}.hm-mkt .dn{color:#FF4D6D;font-weight:900}
 @keyframes hmMkt{0%,100%{box-shadow:0 0 14px rgba(34,255,136,.3)}50%{box-shadow:0 0 38px rgba(34,255,136,.75)}}
-@media (prefers-reduced-motion:reduce){.hm-lang,.hm-mkt{animation:none}}
+.hm.hm .hm-live{gap:.9rem;padding:1.15rem 1.2rem;font-weight:400;font-size:clamp(1.2rem,4.6vw,1.75rem);letter-spacing:.05em;text-transform:uppercase;line-height:1.15;border-top:3px solid #ffb3b3;border-bottom:6px solid #7a0c14;background:linear-gradient(90deg,#b3001f,#ff4b2b 55%,#b3001f);animation:hmLiveGlow 1.6s ease-in-out infinite}
+.hm.hm .hm-live i{width:1rem;height:1rem;box-shadow:0 0 12px #fff}
+.hm.hm-hi .hm-live{font-weight:800;letter-spacing:0;text-transform:none}
+@keyframes hmLiveGlow{0%,100%{box-shadow:0 0 18px rgba(255,59,59,.45)}50%{box-shadow:0 0 46px rgba(255,59,59,.95)}}
+@media (prefers-reduced-motion:reduce){.hm-lang,.hm-mkt,.hm .hm-live{animation:none}}
 `;
 
 const SPORT = {
@@ -68,7 +74,7 @@ export default async function Home({ searchParams }) {
   const t = (en, h) => (hi ? h : en);
   const aboutHref = hi ? '/about?lang=hi' : '/about';
   const sb = supabaseServer();
-  const [ev, news, photos, vids, comps, cats, sports, live, latest, pc, hl, ranked, kplS] = await Promise.all([
+  const [ev, news, photos, vids, comps, cats, sports, live, latest, pc, hl, ranked, kplS, bdRes] = await Promise.all([
     sb.from('events').select('id,title,venue,starts_at,image_url').gte('starts_at', new Date().toISOString()).order('starts_at').limit(6),
     sb.from('news').select('id,title').order('created_at', { ascending: false }).limit(6),
     sb.from('photos').select('id,image_url,caption').order('created_at', { ascending: false }).limit(8),
@@ -82,7 +88,10 @@ export default async function Home({ searchParams }) {
     sb.from('home_highlights').select('id,title,description,image_url').order('sort_order').order('id', { ascending: false }).limit(12),
     sb.rpc('players_by_age', { lim: 30 }),
     sb.from('kpl_seasons').select('season,champion').order('season', { ascending: false }).limit(1),
+    sb.rpc('gz_birthdays_today'),
   ]);
+  const birthdays = Array.isArray(bdRes && bdRes.data) ? bdRes.data : [];
+  if (birthdays.length) await sendBirthdayPush(sb);
   const eventList = ev.data || [];
   const event = eventList[0];
   const dPart = (d, o) => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...o });
@@ -108,6 +117,8 @@ export default async function Home({ searchParams }) {
       {liveMatches.map((lm) => (
         <Link key={lm.id} className="hm-live" href={`/matches/${lm.id}`}><i />{sportIcon(lm.competitions?.sports?.name)} {t('LIVE NOW', 'लाइव')}: {lm.team_a ? lm.team_a.name : ''} vs {lm.team_b ? lm.team_b.name : ''} · {t('Watch the score →', 'स्कोर देखें →')}</Link>
       ))}
+
+      <BirthdayCard list={birthdays} hi={hi} />
 
       <Tilt as="section" mode="vars" className="hm-hero">
         <Link className="hm-lang" href={hi ? '/' : '/?lang=hi'}>{hi ? 'English' : 'हिंदी'}</Link>
